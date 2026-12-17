@@ -1,16 +1,16 @@
 {
   "name": "swiss-domestica",
-  "version": "1.0.0",
-  "description": "Static IT/DE catalogue + quote-request flow. Dark night-showroom UI from Phase 1–2.",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "seed": "node scripts/seed.mjs",
+    "serve": "python3 -m http.server 8765 --bind 127.0.0.1",
+    "test:route": "npx playwright test tests/route.spec.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
+  },
   "devDependencies": {
-    "@playwright/test": "^1.49.1",
-    "playwright": "^1.49.1"
+    "@playwright/test": "^1.49.1"
   }
 }

@@ -1,0 +1,72 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write public Supabase config (anon only)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Missing GitHub Secrets SUPABASE_URL / SUPABASE_ANON_KEY" >&2
+            exit 1
+          fi
+          # Escape for JS string literals
+          url=$(printf '%s' "$SUPABASE_URL" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+          key=$(printf '%s' "$SUPABASE_ANON_KEY" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+          cat > js/config.js <<EOF
+          window.SD_CONFIG = {
+            supabaseUrl: $url,
+            supabaseAnonKey: $key
+          };
+          EOF
+
+      - name: Prepare site artifact
+        run: |
+          mkdir -p _site
+          # Static multi-page site (exclude tooling / secrets)
+          rsync -a \
+            --exclude '_site' \
+            --exclude '.git' \
+            --exclude 'node_modules' \
+            --exclude 'scripts' \
+            --exclude 'supabase' \
+            --exclude '.env*' \
+            --exclude 'tests' \
+            --exclude 'test-results' \
+            --exclude 'playwright*' \
+            --exclude 'package*.json' \
+            --exclude '.github' \
+            ./ _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

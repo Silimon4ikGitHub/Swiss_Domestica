@@ -214,7 +214,7 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", bind);
+  document.addEventListener("sd:dataready", bind);
   document.addEventListener("sd:langchange", () => {
     renderChips();
     renderAttrFilter();
