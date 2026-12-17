@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swiss Domestica — Catalogo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="demo-banner" data-i18n="demoBanner"></div>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="logo-link" href="index.html" aria-label="Swiss Domestica">
+          <img class="logo" src="assets/logo-swiss-domestica.png" alt="Swiss Domestica" width="180" height="72" />
+        </a>
+        <div class="header-right">
+          <nav class="site-nav--inline" aria-label="Main">
+            <a href="index.html" data-i18n="navHome"></a>
+            <a href="catalogo.html" aria-current="page" data-i18n="navCatalog"></a>
+            <a href="carrello.html" data-i18n="navCart"></a>
+          </nav>
+          <div class="header-actions">
+            <div class="lang-switch" role="group" aria-label="Language">
+              <button type="button" data-lang="it">IT</button>
+              <button type="button" data-lang="de">DE</button>
+            </div>
+            <a class="nav-cart" href="carrello.html">
+              <span data-i18n="navCart"></span>
+              <span class="nav-cart__badge" data-cart-count>0</span>
+            </a>
+            <button class="menu-toggle" type="button" data-menu-toggle data-i18n="menu"></button>
+          </div>
+        </div>
+      </div>
+      <nav class="site-nav--drawer" data-nav-drawer aria-label="Main">
+        <a href="index.html" data-i18n="navHome"></a>
+        <a href="catalogo.html" aria-current="page" data-i18n="navCatalog"></a>
+        <a href="carrello.html" data-i18n="navCart"></a>
+      </nav>
+    </header>
+
+    <main>
+      <h1 class="page-title" data-i18n="navCatalog"></h1>
+      <div class="category-chips" data-category-chips></div>
+      <button type="button" class="btn btn--ghost filters-toggle" data-filters-toggle data-i18n="filters"></button>
+
+      <div class="catalog-layout">
+        <form class="filters" data-filters>
+          <h2 data-i18n="filters"></h2>
+          <label class="field"
+            ><span data-i18n="searchBtn"></span>
+            <input name="q" type="search" data-i18n-placeholder="searchPlaceholder" />
+          </label>
+          <label class="field"
+            ><span data-i18n="filterBrand"></span>
+            <select name="brand"></select>
+          </label>
+          <div class="field">
+            <span data-i18n="filterPrice"></span>
+            <div class="price-range">
+              <input name="min" type="number" min="0" data-i18n-placeholder="filterPriceMin" />
+              <input name="max" type="number" min="0" data-i18n-placeholder="filterPriceMax" />
+            </div>
+          </div>
+          <label class="field" data-attr-wrap hidden>
+            <span data-attr-label></span>
+            <select name="attr"></select>
+          </label>
+          <button class="btn btn--primary" type="submit" data-i18n="searchBtn"></button>
+          <button class="btn btn--ghost" type="button" data-filter-reset data-i18n="filterReset"></button>
+        </form>
+
+        <div>
+          <p class="results-meta" data-results-meta></p>
+          <div data-results></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <strong>Swiss Domestica</strong>
+        <span data-i18n="regionsNote"></span>
+      </div>
+    </footer>
+
+    <script src="data/i18n.js"></script>
+    <script src="data/products.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/illustrations.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/catalog.js"></script>
+  </body>
+</html>

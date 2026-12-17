@@ -1,0 +1,16 @@
+{
+  "name": "swiss-domestica",
+  "version": "1.0.0",
+  "description": "Static IT/DE catalogue + quote-request flow. Dark night-showroom UI from Phase 1–2.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "playwright": "^1.49.1"
+  }
+}
