@@ -124,26 +124,28 @@
 
   async function submitQuote(payload) {
     const sb = getClient();
-    const { data: req, error } = await sb
-      .from("quote_requests")
-      .insert({
-        lang: payload.lang,
-        name: payload.name,
-        email: payload.email,
-        phone: payload.phone,
-        locality: payload.locality,
-        preferred_contact: payload.preferred || null,
-        message: payload.message || null,
-        consent: true,
-        demo_ref: payload.ref,
-        total_chf_snapshot: payload.totalChf
-      })
-      .select("id")
-      .single();
+    // Client-generated id: INSERT without RETURNING (anon has no SELECT on quotes).
+    const requestId =
+      (global.crypto && crypto.randomUUID && crypto.randomUUID()) ||
+      "00000000-0000-4000-8000-" + String(Date.now()).padStart(12, "0").slice(-12);
+
+    const { error } = await sb.from("quote_requests").insert({
+      id: requestId,
+      lang: payload.lang,
+      name: payload.name,
+      email: payload.email,
+      phone: payload.phone,
+      locality: payload.locality,
+      preferred_contact: payload.preferred || null,
+      message: payload.message || null,
+      consent: true,
+      demo_ref: payload.ref,
+      total_chf_snapshot: payload.totalChf
+    });
     if (error) throw error;
 
     const items = payload.items.map((i) => ({
-      request_id: req.id,
+      request_id: requestId,
       product_id: i.productId,
       qty: i.qty,
       unit_price_chf_snapshot: i.unitPrice,
@@ -151,7 +153,7 @@
     }));
     const { error: itemsErr } = await sb.from("quote_request_items").insert(items);
     if (itemsErr) throw itemsErr;
-    return req;
+    return { id: requestId, demo_ref: payload.ref };
   }
 
   function showConfigBanner(msg) {
