@@ -2,16 +2,25 @@
 
 ## 1. Supabase project (required)
 
-1. Create a Free project at https://supabase.com — region **Frankfurt (eu-central-1)**
-2. SQL Editor → paste & run `supabase/migrations/001_phase4_schema.sql`
-3. Project Settings → API → copy:
-   - Project URL → `SUPABASE_URL`
-   - `anon` `public` key → `SUPABASE_ANON_KEY`
-   - `service_role` key → **only** for local seed (never in git / never in Pages)
+Project ref in use: `mcymbfbtaowdcesegasb` (EU). Local `js/config.js` / `.env.local` can hold URL + publishable key (gitignored).
 
-Also add the same three values in Cursor **Apps > App Secrets**  
-https://cursor.com/dashboard/apps/security/secrets  
-(so tooling can pick them up later; this VM never sees the values in chat).
+**Still blocked until schema is applied** — tables are not created yet (`PGRST205`).
+
+### Fast path (Dashboard)
+1. Open SQL Editor for the project  
+2. Paste & run `supabase/migrations/001_phase4_schema.sql`  
+3. Confirm tables exist under Table Editor
+
+### CLI path (agent / your machine)
+1. Create a **scoped** personal access token: https://supabase.com/dashboard/account/tokens  
+2. Add to Cursor App Secrets as `SUPABASE_ACCESS_TOKEN` (+ `SUPABASE_SERVICE_ROLE_KEY` for seed)  
+   https://cursor.com/dashboard/apps/security/secrets  
+3. Then: `supabase link --project-ref mcymbfbtaowdcesegasb` → `supabase db push` → `npm run seed`
+
+Also keep in App Secrets:
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY` (publishable key)  
+`service_role` → **only** for local seed (never in git / never in Pages).
 
 ## 2. Seed once
 
