@@ -8,8 +8,9 @@ Project ref in use: `mcymbfbtaowdcesegasb` (EU). Local `js/config.js` / `.env.lo
 
 ### Fast path (Dashboard)
 1. Open SQL Editor for the project  
-2. Paste & run `supabase/migrations/001_phase4_schema.sql`  
-3. Confirm tables exist under Table Editor
+2. Paste & run `supabase/migrations/001_phase4_schema.sql` ✅ (done)  
+3. Paste & run `supabase/seed.sql` (catalogue + home upserts)  
+4. Confirm rows under Table Editor → `products` (~15)
 
 ### CLI path (agent / your machine)
 1. Create a **scoped** personal access token: https://supabase.com/dashboard/account/tokens  
