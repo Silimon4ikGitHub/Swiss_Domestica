@@ -8,7 +8,8 @@
     "test:route": "npx playwright test tests/route.spec.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1"
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1"

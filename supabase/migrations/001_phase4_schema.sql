@@ -150,3 +150,15 @@ create policy "quote_items_anon_insert" on public.quote_request_items
 
 comment on table public.products is 'Demo CHF prices are fictional; not real Swiss Domestica offers.';
 comment on table public.quote_requests is 'Demo quote requests — no email is sent from the storefront.';
+
+-- Expose tables to Data API roles (required depending on project Data API settings)
+grant usage on schema public to anon, authenticated;
+grant select on table public.categories to anon, authenticated;
+grant select on table public.products to anon, authenticated;
+grant select on table public.home_hero to anon, authenticated;
+grant select on table public.home_featured to anon, authenticated;
+grant select on table public.home_offers to anon, authenticated;
+grant select on table public.home_news to anon, authenticated;
+grant insert on table public.quote_requests to anon, authenticated;
+grant insert on table public.quote_request_items to anon, authenticated;
+grant usage, select on sequence public.quote_request_items_id_seq to anon, authenticated;

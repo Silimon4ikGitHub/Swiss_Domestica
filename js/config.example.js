@@ -6,5 +6,6 @@
  */
 window.SD_CONFIG = {
   supabaseUrl: "https://YOUR_PROJECT.supabase.co",
-  supabaseAnonKey: "YOUR_ANON_KEY"
+  // Prefer publishable key (Dashboard → Settings → API Keys). Legacy anon JWT also works.
+  supabaseAnonKey: "sb_publishable_..._or_legacy_anon_jwt"
 };

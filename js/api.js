@@ -16,14 +16,19 @@
 
   function getClient() {
     if (!hasConfig()) throw new Error("SD_CONFIG missing");
-    if (!global.supabase || !global.supabase.createClient) {
-      throw new Error("supabase-js not loaded");
-    }
     if (!client) {
-      const c = config();
-      client = global.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
-      });
+      if (global.SDSupabase && SDSupabase.createBrowserClient) {
+        client = SDSupabase.createBrowserClient();
+      } else if (global.supabase && global.supabase.createClient) {
+        const c = config();
+        client = global.supabase.createClient(
+          c.supabaseUrl,
+          c.supabaseAnonKey || c.supabasePublishableKey,
+          { auth: { persistSession: false, autoRefreshToken: false } }
+        );
+      } else {
+        throw new Error("supabase-js not loaded");
+      }
     }
     return client;
   }
