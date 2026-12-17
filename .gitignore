@@ -1,4 +1,7 @@
 node_modules/
 test-results/
 playwright-report/
-package-lock.json
+.env
+.env.local
+js/config.js
+.DS_Store

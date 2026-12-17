@@ -61,6 +61,6 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", render);
+  document.addEventListener("sd:dataready", render);
   document.addEventListener("sd:langchange", render);
 })();

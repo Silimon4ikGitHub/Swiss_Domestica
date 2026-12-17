@@ -1,30 +1,60 @@
-# Swiss Domestica — clickable prototype
+# Swiss Domestica — storefront (Phase 4)
 
-Static IT/DE catalogue + quote-request shop mockup for Swiss Domestica (Valposchiavo & Engadina). Concept D dark “night showroom” UI.
+Static IT/DE catalogue + quote-request shop (Concept D).  
+**Checkout = preventivo only** (no payment, no real email).
 
-**No backend, no payment, no real email.** Prices and offers are demo-only.
+Phase 4: data from **Supabase** (EU), hosting on **GitHub Pages**.  
+Admin UI = **Phase 5** (not included). Full browser QA = **Phase 6**.
 
-## Open locally
+## Local run
 
 ```bash
-python3 -m http.server 8765 --bind 127.0.0.1
+cp js/config.example.js js/config.js   # fill Supabase URL + anon key
+cp .env.example .env.local             # for seed only (includes service_role)
+npm install
+# Apply supabase/migrations/001_phase4_schema.sql in Supabase SQL Editor
+npm run seed
+npm run serve
 ```
 
-Then open http://127.0.0.1:8765/
+Open http://127.0.0.1:8765/
 
-## Owner-editable content
+Without `js/config.js`, the site can still fall back to `data/*.js` for design viewing; the Phase 4 happy path requires Supabase.
 
-| Content | File |
+## Owner-editable content (after Phase 5: admin)
+
+Until admin ships, seed sources remain:
+
+| Content | Seed source |
 | --- | --- |
-| Homepage hero, news, featured/offers | `data/home-content.js` |
-| Products & demo CHF prices | `data/products.js` |
-| UI strings IT/DE | `data/i18n.js` |
+| Homepage | `data/home-content.js` → tables `home_*` |
+| Products | `data/products.js` → `products` |
+| UI chrome IT/DE | `data/i18n.js` (client-side, not CMS yet) |
 
-## Route to verify
+Re-running `npm run seed` **upserts seed ids only** and does not delete other rows.
 
-Home → Catalogo → Lavastoviglie → filter width 45 → product → add to cart → IT→DE → change qty → Offerte anfragen → form → demo confirmation.
+## GitHub Pages
 
-## Docs
+1. Repo Settings → Pages → Source: **GitHub Actions**
+2. Add repository Secrets:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`  
+   (never add `service_role` as a Pages secret)
+3. Push to `main` (or run workflow **Deploy GitHub Pages**)
+4. Site URL: `https://silimon4ikgithub.github.io/Swiss_Domestica/`
 
-- `OPEN_QUESTIONS.md` — company fact conflicts (address/phone)
-- `SOURCES.md` — manufacturer product URLs
+## Security
+
+- Client/Pages: **anon key only** + RLS
+- `service_role`: local seed / Phase 5 tooling only — gitignored via `.env.local`
+- Anon may `SELECT` catalogue/home and `INSERT` quote requests; no public catalogue writes
+
+## Company facts
+
+Do not invent address/phone. See `OPEN_QUESTIONS.md` / placeholders «da confermare».
+
+## Not in Phase 4
+
+- Admin CRUD (`/admin`) — Phase 5  
+- Full desktop/mobile QA pass — Phase 6  
+- Product image migration to Supabase Storage (assets/ still used; plan noted in `PHASE4_NEEDS.md`)
