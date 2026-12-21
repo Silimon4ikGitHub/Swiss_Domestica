@@ -44,9 +44,11 @@
     wrap.innerHTML = items
       .map(({ product: p, qty }) => {
         const name = p.name[lang] || p.name.it;
-        const thumb = SDIllustrations.photoFor(p.illustration)
-          ? `<img src="${SDIllustrations.photoFor(p.illustration)}" alt="" />`
-          : SDIllustrations.svgFor(p.illustration);
+        const thumb = p.mainImageUrl
+          ? `<img src="${SDIllustrations.escapeHtml(p.mainImageUrl)}" alt="" />`
+          : SDIllustrations.photoFor(p.illustration)
+            ? `<img src="${SDIllustrations.photoFor(p.illustration)}" alt="" />`
+            : SDIllustrations.svgFor(p.illustration);
         return `<div class="cart-line" data-id="${SDIllustrations.escapeHtml(p.id)}">
           <div class="cart-line__thumb">${thumb}</div>
           <div>

@@ -33,7 +33,19 @@
     return client;
   }
 
-  function mapProduct(row) {
+  function mapProduct(row, imageRows) {
+    const images = (imageRows || [])
+      .slice()
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((img) => ({
+        id: img.id,
+        storagePath: img.storage_path,
+        sortOrder: img.sort_order,
+        url: global.SDMedia
+          ? global.SDMedia.productPublicUrl(getClient(), img.storage_path)
+          : null
+      }))
+      .filter((img) => img.url);
     return {
       id: row.id,
       category: row.category_id,
@@ -49,19 +61,22 @@
       short: { it: row.short_it, de: row.short_de },
       illustration: row.illustration_key || "washer",
       imagePath: row.image_path || null,
+      images,
+      mainImageUrl: images[0]?.url || null,
       sourceUrl: row.source_url || "#"
     };
   }
 
   async function loadAll() {
     const sb = getClient();
-    const [cats, prods, hero, featured, offers, news] = await Promise.all([
+    const [cats, prods, hero, featured, offers, news, images] = await Promise.all([
       sb.from("categories").select("*").order("sort_order"),
       sb.from("products").select("*").order("sort_order"),
       sb.from("home_hero").select("*").eq("id", 1).maybeSingle(),
       sb.from("home_featured").select("product_id,sort_order").order("sort_order"),
       sb.from("home_offers").select("product_id,sort_order").order("sort_order"),
-      sb.from("home_news").select("*").order("sort_order")
+      sb.from("home_news").select("*").order("sort_order"),
+      sb.from("product_images").select("*").order("sort_order")
     ]);
 
     if (cats.error) throw cats.error;
@@ -70,12 +85,22 @@
     if (featured.error) throw featured.error;
     if (offers.error) throw offers.error;
     if (news.error) throw news.error;
+    // product_images may be missing before migration 003 — degrade gracefully
+    const imageRows = images.error ? [] : images.data || [];
+    const byProduct = {};
+    imageRows.forEach((img) => {
+      (byProduct[img.product_id] || (byProduct[img.product_id] = [])).push(img);
+    });
 
     categoriesCache = cats.data || [];
-    productsCache = (prods.data || []).map(mapProduct);
+    productsCache = (prods.data || []).map((row) => mapProduct(row, byProduct[row.id]));
     global.SD_PRODUCTS = productsCache;
 
     const h = hero.data;
+    const heroUrl =
+      h && h.image_path && global.SDMedia
+        ? global.SDMedia.homePublicUrl(sb, h.image_path)
+        : h?.image_path || null;
     homeCache = {
       featuredProductIds: (featured.data || []).map((r) => r.product_id),
       offerProductIds: (offers.data || []).map((r) => r.product_id),
@@ -83,11 +108,17 @@
         ? {
             it: { title: h.title_it, lead: h.lead_it, cta: h.cta_it },
             de: { title: h.title_de, lead: h.lead_de, cta: h.cta_de },
-            imagePath: h.image_path
+            imagePath: h.image_path,
+            imageUrl: heroUrl
           }
         : null,
       news: (news.data || []).map((n) => ({
         id: n.id,
+        imagePath: n.image_path,
+        imageUrl:
+          n.image_path && global.SDMedia
+            ? global.SDMedia.homePublicUrl(sb, n.image_path)
+            : n.image_path || null,
         it: { title: n.title_it, summary: n.summary_it, body: n.body_it },
         de: { title: n.title_de, summary: n.summary_de, body: n.body_de }
       }))
