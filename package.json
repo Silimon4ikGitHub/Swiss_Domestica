@@ -5,7 +5,7 @@
   "scripts": {
     "seed": "node scripts/seed.mjs",
     "serve": "python3 -m http.server 8765 --bind 127.0.0.1",
-    "test:route": "npx playwright test tests/route.spec.cjs"
+    "test:route": "npx playwright test tests/route.spec.cjs tests/admin.spec.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
