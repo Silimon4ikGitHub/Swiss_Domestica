@@ -59,4 +59,5 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Push migrations
-        run: supabase db push --yes
+        # Newer CLI defaults to local Docker; --remote targets the linked cloud project.
+        run: supabase db push --yes --remote
