@@ -140,7 +140,7 @@
   function bindForm() {
     const form = document.querySelector("[data-quote-form]");
     if (!form) return;
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!validate(form)) return;
       const items = lines();
@@ -150,22 +150,56 @@
         new Date().getFullYear() +
         "-" +
         String(Math.floor(1000 + Math.random() * 9000));
-      lastRequest = {
-        ref,
-        items,
-        contact: {
-          name: form.name.value.trim(),
-          email: form.email.value.trim(),
-          phone: form.phone.value.trim(),
-          locality: form.locality.value.trim()
+      const lang = SDStorage.getLang();
+      const totalChf = total(items);
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        if (window.SDApi && SDApi.hasConfig()) {
+          await SDApi.submitQuote({
+            lang,
+            name: form.name.value.trim(),
+            email: form.email.value.trim(),
+            phone: form.phone.value.trim(),
+            locality: form.locality.value.trim(),
+            preferred: form.preferred ? form.preferred.value : null,
+            message: form.message ? form.message.value.trim() : null,
+            ref,
+            totalChf,
+            items: items.map(({ product: p, qty }) => ({
+              productId: p.id,
+              qty,
+              unitPrice: p.priceChf,
+              nameSnapshot: p.name[lang] || p.name.it
+            }))
+          });
         }
-      };
-      SDStorage.clearCart();
-      renderConfirm(lastRequest);
+        lastRequest = {
+          ref,
+          items,
+          contact: {
+            name: form.name.value.trim(),
+            email: form.email.value.trim(),
+            phone: form.phone.value.trim(),
+            locality: form.locality.value.trim()
+          }
+        };
+        SDStorage.clearCart();
+        renderConfirm(lastRequest);
+      } catch (err) {
+        console.error(err);
+        alert(
+          (lang === "de"
+            ? "Anfrage fehlgeschlagen: "
+            : "Invio richiesta non riuscito: ") + (err.message || String(err))
+        );
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("sd:dataready", () => {
     renderCart();
     bindForm();
   });

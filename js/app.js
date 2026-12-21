@@ -29,6 +29,10 @@
   }
 
   function productById(id) {
+    if (global.SDApi && SDApi.getProduct) {
+      const fromApi = SDApi.getProduct(id);
+      if (fromApi) return fromApi;
+    }
     return (global.SD_PRODUCTS || []).find((p) => p.id === id);
   }
 
@@ -117,4 +121,8 @@
   };
 
   document.addEventListener("DOMContentLoaded", bindChrome);
+  document.addEventListener("sd:dataready", () => {
+    applyI18n();
+    updateCartBadge();
+  });
 })(window);
