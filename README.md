@@ -43,6 +43,22 @@ Re-running `npm run seed` **upserts seed ids only** and does not delete other ro
 3. Push to `main` (or run workflow **Deploy GitHub Pages**)
 4. Site URL: `https://silimon4ikgithub.github.io/Swiss_Domestica/`
 
+## Supabase migrations (automated)
+
+Workflow: `.github/workflows/db-migrate.yml`  
+Triggers on push to `main` when `supabase/migrations/**` changes, or via **Actions → Apply Supabase migrations → Run workflow**.
+
+Add these **Actions** secrets (separate from Pages):
+
+| Secret | Where to get it |
+| --- | --- |
+| `SUPABASE_PROJECT_ID` | Project ref, e.g. `mcymbfbtaowdcesegasb` (from Project Settings → General) |
+| `SUPABASE_ACCESS_TOKEN` | [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens) |
+| `SUPABASE_DB_PASSWORD` | Project Settings → Database → Database password |
+
+Do **not** put `service_role` in this workflow.  
+If a migration was already applied in the SQL Editor, the first CI run may re-apply idempotent SQL; if CLI history is out of sync, use `supabase migration repair` once.
+
 ## Security
 
 - Client/Pages: **anon key only** + RLS
