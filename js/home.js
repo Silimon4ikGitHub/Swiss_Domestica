@@ -11,6 +11,11 @@
     if (lead) lead.textContent = hero.lead;
     if (cta) cta.textContent = hero.cta;
 
+    const heroImg = document.querySelector(".hero-bleed__visual img");
+    if (heroImg && home.hero?.imageUrl) {
+      heroImg.src = home.hero.imageUrl;
+    }
+
     const featured = document.querySelector("[data-featured]");
     if (featured) {
       featured.innerHTML = home.featuredProductIds
@@ -27,7 +32,11 @@
         .filter(Boolean)
         .map((p) => {
           const name = p.name[lang] || p.name.it;
+          const media = p.mainImageUrl
+            ? `<img class="offer-tile__img" src="${SDIllustrations.escapeHtml(p.mainImageUrl)}" alt="" loading="lazy" />`
+            : "";
           return `<a class="offer-tile" href="prodotto.html?id=${encodeURIComponent(p.id)}">
+            ${media}
             <span class="badge-offer">${SDIllustrations.escapeHtml(SDApp.t("offerBadge"))}</span>
             <strong>${SDIllustrations.escapeHtml(name)}</strong>
             <div class="price-row">
@@ -44,7 +53,11 @@
       news.innerHTML = home.news
         .map((item) => {
           const n = item[lang] || item.it;
+          const img = item.imageUrl
+            ? `<img class="news-item__img" src="${SDIllustrations.escapeHtml(item.imageUrl)}" alt="" loading="lazy" />`
+            : "";
           return `<article class="news-item" id="news-${SDIllustrations.escapeHtml(item.id)}">
+            ${img}
             <h3>${SDIllustrations.escapeHtml(n.title)}</h3>
             <p data-news-summary="${item.id}">${SDIllustrations.escapeHtml(n.summary)}</p>
             <button type="button" class="btn btn--ghost" data-news-open="${item.id}" style="border:0;text-decoration:underline;padding:.2rem 0">${SDIllustrations.escapeHtml(SDApp.t("newsRead"))}</button>

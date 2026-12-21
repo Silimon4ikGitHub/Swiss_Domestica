@@ -37,10 +37,15 @@
     return svgFor(illustration);
   }
 
-  function mediaHtml(illustration, offer, offerLabel, illustLabel) {
+  function mediaHtml(illustration, offer, offerLabel, illustLabel, mainImageUrl) {
     const badge = offer
       ? `<span class="badge-offer">${escapeHtml(offerLabel || "Offerta demo")}</span>`
       : "";
+    if (mainImageUrl) {
+      return `<div class="product-card__media">${badge}<img src="${escapeHtml(
+        mainImageUrl
+      )}" alt="" loading="lazy" /></div>`;
+    }
     const label = photoFor(illustration)
       ? ""
       : `<span class="illust-label">${escapeHtml(illustLabel || "Illustrazione / Abbildung")}</span>`;

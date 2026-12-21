@@ -26,6 +26,13 @@
   }
 
   async function deleteProduct(id) {
+    const images = await listProductImages(id).catch(() => []);
+    if (images.length) {
+      const paths = images.map((i) => i.storage_path).filter(Boolean);
+      if (paths.length) {
+        await sb().storage.from(global.SDMedia.BUCKET_PRODUCT).remove(paths);
+      }
+    }
     const { error } = await sb().from("products").delete().eq("id", id);
     if (error) throw error;
   }
@@ -128,6 +135,92 @@
     return { ...data, items: items.data || [] };
   }
 
+  async function listProductImages(productId) {
+    const { data, error } = await sb()
+      .from("product_images")
+      .select("*")
+      .eq("product_id", productId)
+      .order("sort_order");
+    if (error) throw error;
+    return (data || []).map((row) => ({
+      ...row,
+      url: global.SDMedia.productPublicUrl(sb(), row.storage_path)
+    }));
+  }
+
+  async function uploadProductImage(productId, file) {
+    const check = global.SDMedia.validateImageFile(file);
+    if (!check.ok) throw new Error(check.error);
+
+    const existing = await listProductImages(productId);
+    if (existing.length >= global.SDMedia.MAX_PRODUCT_IMAGES) {
+      throw new Error("Massimo " + global.SDMedia.MAX_PRODUCT_IMAGES + " foto per prodotto.");
+    }
+
+    const path = productId + "/" + global.SDMedia.randomName(check.ext);
+    const { error: upErr } = await sb()
+      .storage.from(global.SDMedia.BUCKET_PRODUCT)
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (upErr) throw upErr;
+
+    const sort_order = existing.length ? Math.max(...existing.map((i) => i.sort_order)) + 1 : 0;
+    const { data, error } = await sb()
+      .from("product_images")
+      .insert({ product_id: productId, storage_path: path, sort_order })
+      .select("*")
+      .single();
+    if (error) {
+      await sb().storage.from(global.SDMedia.BUCKET_PRODUCT).remove([path]);
+      throw error;
+    }
+    return { ...data, url: global.SDMedia.productPublicUrl(sb(), data.storage_path) };
+  }
+
+  async function deleteProductImage(imageRow) {
+    if (!imageRow?.id) throw new Error("Immagine mancante");
+    const { error } = await sb().from("product_images").delete().eq("id", imageRow.id);
+    if (error) throw error;
+    if (imageRow.storage_path) {
+      const { error: rmErr } = await sb()
+        .storage.from(global.SDMedia.BUCKET_PRODUCT)
+        .remove([imageRow.storage_path]);
+      if (rmErr) throw rmErr;
+    }
+  }
+
+  async function reorderProductImages(productId, orderedIds) {
+    const updates = orderedIds.map((id, sort_order) =>
+      sb().from("product_images").update({ sort_order }).eq("id", id).eq("product_id", productId)
+    );
+    const results = await Promise.all(updates);
+    const failed = results.find((r) => r.error);
+    if (failed) throw failed.error;
+  }
+
+  async function uploadHomeImage(kind, file, previousPath) {
+    const check = global.SDMedia.validateImageFile(file);
+    if (!check.ok) throw new Error(check.error);
+    const path = kind + "/" + global.SDMedia.randomName(check.ext);
+    const { error: upErr } = await sb()
+      .storage.from(global.SDMedia.BUCKET_HOME)
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (upErr) throw upErr;
+
+    if (previousPath && !/^(assets\/|https?:\/\/)/i.test(previousPath)) {
+      await sb().storage.from(global.SDMedia.BUCKET_HOME).remove([previousPath]);
+    }
+    return {
+      storage_path: path,
+      url: global.SDMedia.homePublicUrl(sb(), path)
+    };
+  }
+
+  async function clearHomeImage(previousPath) {
+    if (!previousPath || /^(assets\/|https?:\/\/)/i.test(previousPath)) return;
+    const { error } = await sb().storage.from(global.SDMedia.BUCKET_HOME).remove([previousPath]);
+    if (error) throw error;
+  }
+
   global.SDAdminApi = {
     listProducts,
     getProduct,
@@ -145,6 +238,12 @@
     upsertNews,
     deleteNews,
     listQuotes,
-    getQuote
+    getQuote,
+    listProductImages,
+    uploadProductImage,
+    deleteProductImage,
+    reorderProductImages,
+    uploadHomeImage,
+    clearHomeImage
   };
 })(window);

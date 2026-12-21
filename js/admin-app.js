@@ -236,12 +236,13 @@
       offer: false,
       available: true,
       illustration_key: "washer",
-      image_path: "",
       source_url: "",
       filter: {},
       specs: { it: [], de: [] },
       sort_order: 0
     };
+
+    const galleryImages = existing ? await api().listProductImages(existing.id) : [];
 
     root.innerHTML = `
       <div class="admin-top">
@@ -303,12 +304,8 @@
           <input id="p-sort" name="sort_order" type="number" value="${escapeHtml(p.sort_order || 0)}" />
         </div>
         <div class="admin-field">
-          <label for="p-ill">Illustration key</label>
+          <label for="p-ill">Illustration key (fallback)</label>
           <input id="p-ill" name="illustration_key" value="${escapeHtml(p.illustration_key || "")}" />
-        </div>
-        <div class="admin-field">
-          <label for="p-img">Image path</label>
-          <input id="p-img" name="image_path" value="${escapeHtml(p.image_path || "")}" placeholder="assets/…" />
         </div>
         <div class="admin-field admin-field--full">
           <label for="p-src">Source URL</label>
@@ -339,7 +336,20 @@
               : ""
           }
         </div>
-      </form>`;
+      </form>
+      <section class="admin-gallery" id="product-gallery">
+        <h2>Galleria foto</h2>
+        <p class="admin-muted">Max ${window.SDMedia.MAX_PRODUCT_IMAGES} · JPG/PNG/WebP · ~5 MB · la prima = principale</p>
+        ${
+          existing
+            ? `<div class="admin-gallery__list" id="gallery-list"></div>
+               <label class="btn btn--secondary admin-upload-btn">
+                 Carica foto
+                 <input type="file" id="gallery-file" accept="image/jpeg,image/png,image/webp" hidden />
+               </label>`
+            : `<p class="admin-msg">Salva il prodotto prima di caricare le foto.</p>`
+        }
+      </section>`;
 
     if (!existing) {
       const idInput = $("#p-id");
@@ -351,6 +361,91 @@
       $("#p-model").addEventListener("input", syncId);
       idInput.addEventListener("input", () => {
         idInput.dataset.touched = "1";
+      });
+    }
+
+    async function paintGallery(images) {
+      const list = $("#gallery-list");
+      if (!list) return;
+      if (!images.length) {
+        list.innerHTML = `<p class="admin-muted">Nessuna foto — si usa illustration_key.</p>`;
+        return;
+      }
+      list.innerHTML = images
+        .map(
+          (img, idx) => `<div class="admin-gallery__item" data-img-id="${escapeHtml(img.id)}">
+            <img src="${escapeHtml(img.url)}" alt="" />
+            <div class="admin-gallery__meta">
+              ${idx === 0 ? '<span class="admin-pill admin-pill--on">Principale</span>' : `<span class="admin-pill">#${idx + 1}</span>`}
+              <div class="admin-gallery__controls">
+                <button type="button" class="btn btn--ghost" data-up ${idx === 0 ? "disabled" : ""} title="Su">↑</button>
+                <button type="button" class="btn btn--ghost" data-down ${
+                  idx === images.length - 1 ? "disabled" : ""
+                } title="Giù">↓</button>
+                <button type="button" class="btn btn--ghost" data-del>Elimina</button>
+              </div>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      list.querySelectorAll(".admin-gallery__item").forEach((el, idx) => {
+        el.querySelector("[data-up]")?.addEventListener("click", async () => {
+          if (idx === 0) return;
+          const next = images.slice();
+          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+          try {
+            await api().reorderProductImages(
+              existing.id,
+              next.map((i) => i.id)
+            );
+            await paintGallery(await api().listProductImages(existing.id));
+            flash("Ordine aggiornato", true);
+          } catch (e) {
+            flash(e.message || String(e), false);
+          }
+        });
+        el.querySelector("[data-down]")?.addEventListener("click", async () => {
+          if (idx >= images.length - 1) return;
+          const next = images.slice();
+          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+          try {
+            await api().reorderProductImages(
+              existing.id,
+              next.map((i) => i.id)
+            );
+            await paintGallery(await api().listProductImages(existing.id));
+            flash("Ordine aggiornato", true);
+          } catch (e) {
+            flash(e.message || String(e), false);
+          }
+        });
+        el.querySelector("[data-del]")?.addEventListener("click", async () => {
+          if (!confirm("Eliminare questa foto dallo Storage?")) return;
+          try {
+            await api().deleteProductImage(images[idx]);
+            await paintGallery(await api().listProductImages(existing.id));
+            flash("Foto eliminata", true);
+          } catch (e) {
+            flash(e.message || String(e), false);
+          }
+        });
+      });
+    }
+
+    if (existing) {
+      await paintGallery(galleryImages);
+      $("#gallery-file")?.addEventListener("change", async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+        try {
+          await api().uploadProductImage(existing.id, file);
+          await paintGallery(await api().listProductImages(existing.id));
+          flash("Foto caricata", true);
+        } catch (e) {
+          flash(e.message || String(e), false);
+        }
       });
     }
 
@@ -378,7 +473,6 @@
         price_chf: Number(fd.get("price_chf")),
         sort_order: Number(fd.get("sort_order") || 0),
         illustration_key: String(fd.get("illustration_key") || "") || null,
-        image_path: String(fd.get("image_path") || "") || null,
         source_url: String(fd.get("source_url") || "") || null,
         filter,
         specs,
@@ -561,12 +655,16 @@
     };
     const featIds = new Set(featured.map((r) => r.product_id));
     const offerIds = new Set(offers.map((r) => r.product_id));
+    let heroImagePath = h.image_path || null;
+    const heroPreviewUrl = heroImagePath
+      ? window.SDMedia.homePublicUrl(auth().getClient(), heroImagePath)
+      : null;
 
     root.innerHTML = `
       <div class="admin-top">
         <div>
           <h1>Home</h1>
-          <p>Hero, prodotti in evidenza / offerte, news.</p>
+          <p>Hero, prodotti in evidenza / offerte, news. Featured/offers usano la foto principale del prodotto.</p>
         </div>
       </div>
 
@@ -586,15 +684,29 @@
         )}</textarea></div>
         <div class="admin-field"><label>CTA IT</label><input name="cta_it" value="${escapeHtml(h.cta_it)}" /></div>
         <div class="admin-field"><label>CTA DE</label><input name="cta_de" value="${escapeHtml(h.cta_de)}" /></div>
-        <div class="admin-field admin-field--full"><label>Image path</label><input name="image_path" value="${escapeHtml(
-          h.image_path || ""
-        )}" /></div>
+        <div class="admin-field admin-field--full">
+          <label>Immagine hero (Storage)</label>
+          <div class="admin-media-preview" id="hero-preview">
+            ${
+              heroPreviewUrl
+                ? `<img src="${escapeHtml(heroPreviewUrl)}" alt="" />`
+                : `<span class="admin-muted">Nessuna foto — resta l’asset di default sulla vetrina.</span>`
+            }
+          </div>
+          <div class="admin-actions" style="margin-top:.5rem">
+            <label class="btn btn--secondary admin-upload-btn">
+              Carica / sostituisci
+              <input type="file" id="hero-file" accept="image/jpeg,image/png,image/webp" hidden />
+            </label>
+            <button type="button" class="btn btn--ghost" id="hero-clear">Rimuovi</button>
+          </div>
+        </div>
         <div class="admin-field admin-field--full"><button class="btn btn--primary" type="submit">Salva hero</button></div>
       </form>
 
       <form id="lists-form" class="admin-form" style="margin-bottom:2rem">
         <h2 style="margin:0;font-size:1.1rem">Featured & Offers</h2>
-        <p class="admin-muted">Seleziona i prodotti (ordine = ordine checklist).</p>
+        <p class="admin-muted">Seleziona i prodotti (foto = galleria prodotto, principale). Ordine = checklist.</p>
         <div class="admin-field">
           <label>Featured</label>
           <div style="display:grid;gap:.35rem;max-height:220px;overflow:auto;border:1px solid var(--border);padding:.75rem;background:var(--elevated)">
@@ -649,6 +761,36 @@
         </table>
       </div>`;
 
+    $("#hero-file")?.addEventListener("change", async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      try {
+        const uploaded = await api().uploadHomeImage("hero", file, heroImagePath);
+        heroImagePath = uploaded.storage_path;
+        const preview = $("#hero-preview");
+        if (preview) preview.innerHTML = `<img src="${escapeHtml(uploaded.url)}" alt="" />`;
+        flash("Immagine hero caricata — premi Salva hero", true);
+      } catch (e) {
+        flash(e.message || String(e), false);
+      }
+    });
+
+    $("#hero-clear")?.addEventListener("click", async () => {
+      try {
+        await api().clearHomeImage(heroImagePath);
+        heroImagePath = null;
+        const preview = $("#hero-preview");
+        if (preview) {
+          preview.innerHTML =
+            `<span class="admin-muted">Nessuna foto — resta l’asset di default sulla vetrina.</span>`;
+        }
+        flash("Immagine hero rimossa dallo Storage — premi Salva hero", true);
+      } catch (e) {
+        flash(e.message || String(e), false);
+      }
+    });
+
     $("#hero-form").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
@@ -660,7 +802,7 @@
           lead_de: String(fd.get("lead_de")),
           cta_it: String(fd.get("cta_it")),
           cta_de: String(fd.get("cta_de")),
-          image_path: String(fd.get("image_path") || "") || null
+          image_path: heroImagePath
         });
         flash("Hero salvato", true);
       } catch (e) {
@@ -695,6 +837,10 @@
         body_de: "",
         image_path: ""
       };
+      let newsImagePath = row.image_path || null;
+      const newsPreviewUrl = newsImagePath
+        ? window.SDMedia.homePublicUrl(auth().getClient(), newsImagePath)
+        : null;
       newsEditor.innerHTML = `
         <form id="news-form" class="admin-form admin-form--2" style="margin:1rem 0;border:1px solid var(--border);padding:1rem;background:var(--surface)">
           <div class="admin-field"><label>ID</label><input name="id" required value="${escapeHtml(row.id)}" ${
@@ -721,15 +867,57 @@
           <div class="admin-field"><label>Body DE</label><textarea name="body_de">${escapeHtml(
             row.body_de
           )}</textarea></div>
-          <div class="admin-field admin-field--full"><label>Image path</label><input name="image_path" value="${escapeHtml(
-            row.image_path || ""
-          )}" /></div>
+          <div class="admin-field admin-field--full">
+            <label>Immagine news (Storage)</label>
+            <div class="admin-media-preview" id="news-preview">
+              ${
+                newsPreviewUrl
+                  ? `<img src="${escapeHtml(newsPreviewUrl)}" alt="" />`
+                  : `<span class="admin-muted">Nessuna foto</span>`
+              }
+            </div>
+            <div class="admin-actions" style="margin-top:.5rem">
+              <label class="btn btn--secondary admin-upload-btn">
+                Carica / sostituisci
+                <input type="file" id="news-file" accept="image/jpeg,image/png,image/webp" hidden />
+              </label>
+              <button type="button" class="btn btn--ghost" id="news-clear-img">Rimuovi</button>
+            </div>
+          </div>
           <div class="admin-field admin-field--full admin-actions">
             <button class="btn btn--primary" type="submit">Salva news</button>
             ${n ? `<button class="btn btn--ghost" type="button" id="btn-del-news">Elimina</button>` : ""}
             <button class="btn btn--ghost" type="button" id="btn-cancel-news">Annulla</button>
           </div>
         </form>`;
+
+      $("#news-file")?.addEventListener("change", async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+        try {
+          const uploaded = await api().uploadHomeImage("news/" + row.id, file, newsImagePath);
+          newsImagePath = uploaded.storage_path;
+          const preview = $("#news-preview");
+          if (preview) preview.innerHTML = `<img src="${escapeHtml(uploaded.url)}" alt="" />`;
+          flash("Immagine news caricata", true);
+        } catch (e) {
+          flash(e.message || String(e), false);
+        }
+      });
+
+      $("#news-clear-img")?.addEventListener("click", async () => {
+        try {
+          await api().clearHomeImage(newsImagePath);
+          newsImagePath = null;
+          const preview = $("#news-preview");
+          if (preview) preview.innerHTML = `<span class="admin-muted">Nessuna foto</span>`;
+          flash("Immagine news rimossa", true);
+        } catch (e) {
+          flash(e.message || String(e), false);
+        }
+      });
+
       $("#news-form").addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const fd = new FormData(ev.target);
@@ -743,7 +931,7 @@
             summary_de: String(fd.get("summary_de") || ""),
             body_it: String(fd.get("body_it") || ""),
             body_de: String(fd.get("body_de") || ""),
-            image_path: String(fd.get("image_path") || "") || null
+            image_path: newsImagePath
           });
           flash("News salvata", true);
           await renderHome(root);
@@ -759,6 +947,7 @@
         del.addEventListener("click", async () => {
           if (!confirm("Eliminare la news?")) return;
           try {
+            if (newsImagePath) await api().clearHomeImage(newsImagePath);
             await api().deleteNews(row.id);
             flash("News eliminata", true);
             await renderHome(root);

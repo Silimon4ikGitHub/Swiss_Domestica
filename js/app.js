@@ -94,7 +94,8 @@
       p.illustration,
       p.offer,
       t("offerBadge"),
-      t("illustrationLabel")
+      t("illustrationLabel"),
+      p.mainImageUrl || null
     );
     return `<a class="product-card" href="prodotto.html?id=${encodeURIComponent(p.id)}">
       ${media}
