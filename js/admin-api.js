@@ -132,7 +132,42 @@
       .eq("request_id", id)
       .order("id");
     if (items.error) throw items.error;
-    return { ...data, items: items.data || [] };
+    const notes = await sb()
+      .from("quote_request_notes")
+      .select("*")
+      .eq("request_id", id)
+      .order("created_at", { ascending: true });
+    if (notes.error) throw notes.error;
+    return { ...data, items: items.data || [], notes: notes.data || [] };
+  }
+
+  const QUOTE_STATUSES = ["active", "done_paid", "done_unpaid", "cancelled"];
+
+  async function updateQuoteStatus(id, status) {
+    if (!QUOTE_STATUSES.includes(status)) {
+      throw new Error("Stato non valido");
+    }
+    const { data, error } = await sb()
+      .from("quote_requests")
+      .update({ status })
+      .eq("id", id)
+      .select("id,status")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Aggiornamento stato non riuscito");
+    return data;
+  }
+
+  async function addQuoteNote(requestId, body) {
+    const text = String(body || "").trim();
+    if (!text) throw new Error("La nota è vuota");
+    const { data, error } = await sb()
+      .from("quote_request_notes")
+      .insert({ request_id: requestId, body: text })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
   }
 
   async function listProductImages(productId) {
@@ -239,6 +274,9 @@
     deleteNews,
     listQuotes,
     getQuote,
+    updateQuoteStatus,
+    addQuoteNote,
+    QUOTE_STATUSES,
     listProductImages,
     uploadProductImage,
     deleteProductImage,

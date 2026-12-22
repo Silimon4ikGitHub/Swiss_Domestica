@@ -276,6 +276,95 @@
   color: var(--muted);
 }
 
+.admin-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+
+.admin-tabs button {
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+
+.admin-tabs button[aria-selected="true"] {
+  color: #000;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.quote-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.quote-status--active {
+  color: #111;
+  background: #faff00;
+  border-color: #faff00;
+}
+
+.quote-status--done_paid {
+  color: #04140a;
+  background: #3dcc6f;
+  border-color: #3dcc6f;
+}
+
+.quote-status--done_unpaid {
+  color: #1a0d00;
+  background: #ff9a2e;
+  border-color: #ff9a2e;
+}
+
+.quote-status--cancelled {
+  color: #fff;
+  background: #d64545;
+  border-color: #d64545;
+}
+
+.quote-status--none {
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--border);
+}
+
+.admin-notes {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-notes li {
+  border-top: 1px solid var(--border);
+  padding-top: 0.55rem;
+}
+
+.admin-notes time {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-bottom: 0.2rem;
+}
+
+.admin-notes p {
+  margin: 0;
+}
+
 .admin-quote-box {
   border: 1px solid var(--border);
   background: var(--surface);
