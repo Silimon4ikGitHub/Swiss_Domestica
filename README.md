@@ -31,7 +31,7 @@ See **`PHASE5_NEEDS.md`**.
 | Prodotti | CRUD + gallery (upload / reorder / delete in Storage) |
 | Categorie | CRUD |
 | Home | hero + news image upload; featured/offers = product main photo |
-| Preventivi | read-only inbox |
+| Preventivi | Active/Tutti inbox, status workflow, internal notes |
 
 **Main photo** = first gallery item (`sort_order` ascending).  
 Buckets: `product-images`, `home-images` (public read for demo; authenticated write only).
@@ -51,7 +51,7 @@ Admin: https://silimon4ikgithub.github.io/Swiss_Domestica/admin/
 
 - Client/Pages: **anon key only** + RLS  
 - Anon: catalogue/home read, quote insert; **no** Storage upload  
-- Authenticated: catalogue/home write, quote read, Storage write  
+- Authenticated: catalogue/home write, quote read + status update, quote notes, Storage write  
 
 ## Not in this phase
 

@@ -25,6 +25,7 @@ Relevant files:
 | `001_phase4_schema.sql` | Catalogue + quotes |
 | `002_phase5_admin.sql` | Authenticated admin RLS |
 | `003_phase5_media.sql` | `product_images` + Storage buckets/policies |
+| `004_phase5_quote_status.sql` | Quote `status` + internal notes |
 
 ## Media / Storage
 

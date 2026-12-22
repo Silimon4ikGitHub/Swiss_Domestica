@@ -1003,8 +1003,39 @@
     });
   }
 
+  const QUOTE_STATUS_LABELS = {
+    active: "Attivo",
+    done_paid: "Eseguito e pagato",
+    done_unpaid: "Eseguito, non pagato",
+    cancelled: "Annullato"
+  };
+
+  let quotesTab = "active";
+
+  function quoteStatusKey(status) {
+    return status && QUOTE_STATUS_LABELS[status] ? status : "none";
+  }
+
+  function quoteStatusLabel(status) {
+    const key = quoteStatusKey(status);
+    return key === "none" ? "Senza stato" : QUOTE_STATUS_LABELS[key];
+  }
+
+  function quoteStatusBadge(status) {
+    const key = quoteStatusKey(status);
+    const extra = key === "none" ? ' title="Ohne Status"' : "";
+    return `<span class="quote-status quote-status--${key}" data-quote-status="${escapeHtml(
+      key
+    )}"${extra}>${escapeHtml(quoteStatusLabel(status))}</span>`;
+  }
+
+  function isActiveInboxQuote(q) {
+    return q.status === "active" || q.status === "done_unpaid";
+  }
+
   async function renderQuotes(root) {
     const rows = await api().listQuotes();
+    const visible = quotesTab === "all" ? rows : rows.filter(isActiveInboxQuote);
     root.innerHTML = `
       <div class="admin-top">
         <div>
@@ -1012,32 +1043,50 @@
           <p>Richieste demo salvate in Supabase — nessuna email inviata.</p>
         </div>
       </div>
+      <div class="admin-tabs" role="tablist" aria-label="Preventivi">
+        <button type="button" role="tab" data-quotes-tab="active" aria-selected="${
+          quotesTab === "active" ? "true" : "false"
+        }">Active</button>
+        <button type="button" role="tab" data-quotes-tab="all" aria-selected="${
+          quotesTab === "all" ? "true" : "false"
+        }">Tutti</button>
+      </div>
       <div class="admin-table-wrap">
         <table class="admin-table">
           <thead>
-            <tr><th>Data</th><th>Ref</th><th>Nome</th><th>Località</th><th>Totale</th><th>Lang</th><th></th></tr>
+            <tr><th>Data</th><th>Ref</th><th>Nome</th><th>Località</th><th>Totale</th><th>Stato</th><th>Lang</th><th></th></tr>
           </thead>
           <tbody>
             ${
-              rows.length
-                ? rows
+              visible.length
+                ? visible
                     .map(
-                      (q) => `<tr>
+                      (q) => `<tr data-quote-row="${escapeHtml(q.id)}">
               <td>${escapeHtml(new Date(q.created_at).toLocaleString("it-CH"))}</td>
               <td><code>${escapeHtml(q.demo_ref)}</code></td>
               <td>${escapeHtml(q.name)}</td>
               <td>${escapeHtml(q.locality)}</td>
               <td>${money(q.total_chf_snapshot)}</td>
+              <td>${quoteStatusBadge(q.status)}</td>
               <td>${escapeHtml(q.lang)}</td>
               <td><a href="#/quotes/${encodeURIComponent(q.id)}">Dettaglio</a></td>
             </tr>`
                     )
                     .join("")
-                : `<tr><td colspan="7" class="admin-muted">Nessuna richiesta ancora.</td></tr>`
+                : `<tr><td colspan="8" class="admin-muted">${
+                    quotesTab === "all" ? "Nessuna richiesta ancora." : "Nessuna richiesta attiva."
+                  }</td></tr>`
             }
           </tbody>
         </table>
       </div>`;
+
+    root.querySelectorAll("[data-quotes-tab]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        quotesTab = btn.getAttribute("data-quotes-tab") === "all" ? "all" : "active";
+        await renderQuotes(root);
+      });
+    });
   }
 
   async function renderQuoteDetail(root, id) {
@@ -1046,13 +1095,14 @@
       root.innerHTML = `<div class="admin-msg admin-msg--err">Richiesta non trovata.</div>`;
       return;
     }
+    const currentStatus = quoteStatusKey(q.status) === "none" ? "" : q.status;
     root.innerHTML = `
       <div class="admin-top">
         <div>
           <h1>${escapeHtml(q.demo_ref)}</h1>
           <p><a href="#/quotes">← Elenco</a> · ${escapeHtml(
             new Date(q.created_at).toLocaleString("it-CH")
-          )}</p>
+          )} · ${quoteStatusBadge(q.status)}</p>
         </div>
       </div>
       <div class="admin-quote-box">
@@ -1062,6 +1112,26 @@
       q.lang
     )}</p>
         ${q.message ? `<p class="admin-muted">${escapeHtml(q.message)}</p>` : ""}
+      </div>
+      <div class="admin-quote-box">
+        <h3>Stato</h3>
+        <form id="quote-status-form" class="admin-form">
+          <div class="admin-field">
+            <label for="quote-status">Stato richiesta</label>
+            <select id="quote-status" name="status">
+              <option value="active"${currentStatus === "active" ? " selected" : ""}>Attivo</option>
+              <option value="done_paid"${currentStatus === "done_paid" ? " selected" : ""}>Eseguito e pagato</option>
+              <option value="done_unpaid"${
+                currentStatus === "done_unpaid" ? " selected" : ""
+              }>Eseguito, non pagato</option>
+              <option value="cancelled"${currentStatus === "cancelled" ? " selected" : ""}>Annullato</option>
+            </select>
+          </div>
+          <div class="admin-actions">
+            <button class="btn btn--primary" type="submit">Salva stato</button>
+            <button class="btn btn--ghost" type="button" id="btn-cancel-quote">Annulla richiesta</button>
+          </div>
+        </form>
       </div>
       <div class="admin-table-wrap">
         <table class="admin-table">
@@ -1080,7 +1150,92 @@
           </tbody>
         </table>
       </div>
-      <p style="margin-top:1rem"><strong>Totale snapshot:</strong> ${money(q.total_chf_snapshot)}</p>`;
+      <p style="margin-top:1rem"><strong>Totale snapshot:</strong> ${money(q.total_chf_snapshot)}</p>
+      <div class="admin-quote-box" style="margin-top:1.25rem">
+        <h3>Note interne</h3>
+        <ul class="admin-notes" data-quote-notes>
+          ${
+            (q.notes || []).length
+              ? q.notes
+                  .map(
+                    (n) => `<li>
+                <time datetime="${escapeHtml(n.created_at)}">${escapeHtml(
+                      new Date(n.created_at).toLocaleString("it-CH")
+                    )}</time>
+                <p>${escapeHtml(n.body)}</p>
+              </li>`
+                  )
+                  .join("")
+              : `<li class="admin-muted">Nessuna nota.</li>`
+          }
+        </ul>
+        <form id="quote-note-form" class="admin-form">
+          <div class="admin-field">
+            <label for="quote-note">Nuova nota</label>
+            <textarea id="quote-note" name="body" rows="3"></textarea>
+          </div>
+          <button class="btn btn--primary" type="submit">Aggiungi nota</button>
+        </form>
+      </div>`;
+
+    $("#quote-status-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const btn = ev.target.querySelector('button[type="submit"]');
+      const label = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Salvataggio…";
+      }
+      try {
+        const status = String(new FormData(ev.target).get("status") || "");
+        await api().updateQuoteStatus(id, status);
+        flash("Stato aggiornato", true);
+        await render();
+      } catch (e) {
+        flash("Aggiornamento stato non riuscito: " + (e.message || String(e)), false);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = label || "Salva stato";
+        }
+      }
+    });
+
+    $("#btn-cancel-quote").addEventListener("click", async () => {
+      const btn = $("#btn-cancel-quote");
+      btn.disabled = true;
+      btn.textContent = "Annullamento…";
+      try {
+        await api().updateQuoteStatus(id, "cancelled");
+        flash("Richiesta annullata", true);
+        await render();
+      } catch (e) {
+        flash("Annullamento non riuscito: " + (e.message || String(e)), false);
+        btn.disabled = false;
+        btn.textContent = "Annulla richiesta";
+      }
+    });
+
+    $("#quote-note-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const btn = ev.target.querySelector('button[type="submit"]');
+      const label = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Salvataggio…";
+      }
+      try {
+        const body = String(new FormData(ev.target).get("body") || "");
+        await api().addQuoteNote(id, body);
+        flash("Nota salvata", true);
+        await render();
+      } catch (e) {
+        flash("Salvataggio nota non riuscito: " + (e.message || String(e)), false);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = label || "Aggiungi nota";
+        }
+      }
+    });
   }
 
   boot();
