@@ -12,22 +12,32 @@
       .replace(/"/g, "&quot;");
   }
 
+  let stickyFlash = null;
+
   function flash(msg, ok) {
     const el = $("#flash");
     if (!msg) {
+      stickyFlash = null;
       el.classList.add("admin-hidden");
       el.textContent = "";
+      el.classList.remove("admin-msg--ok", "admin-msg--err");
       return;
     }
+    stickyFlash = { msg: String(msg), ok: !!ok };
+    el.textContent = stickyFlash.msg;
+    el.classList.remove("admin-hidden", "admin-msg--ok", "admin-msg--err");
+    el.classList.add(stickyFlash.ok ? "admin-msg--ok" : "admin-msg--err");
+  }
+
+  function showFlash(msg, ok) {
+    const el = $("#flash");
     el.textContent = msg;
     el.classList.remove("admin-hidden", "admin-msg--ok", "admin-msg--err");
     el.classList.add(ok ? "admin-msg--ok" : "admin-msg--err");
   }
 
   function parseRoute() {
-    const hash = location.hash.replace(/^#\/?/, "") || "";
-    const parts = hash.split("/").filter(Boolean);
-    return { name: parts[0] || "dashboard", id: parts[1] || null };
+    return window.SDAdminRoute.parse(location.hash);
   }
 
   function setNav(active) {
@@ -110,16 +120,20 @@
   });
 
   async function render() {
-    flash("");
+    const keepFlash = stickyFlash;
+    stickyFlash = null;
+    const flashEl = $("#flash");
+    flashEl.classList.add("admin-hidden");
+    flashEl.textContent = "";
     const route = parseRoute();
     const root = page();
     root.innerHTML = "<p class='admin-muted'>Caricamento…</p>";
     try {
       await auth().requireSession();
-      if (route.name === "products" && route.id === "new") {
+      if (route.name === "products" && route.mode === "create") {
         setNav("products");
         await renderProductForm(root, null);
-      } else if (route.name === "products" && route.id) {
+      } else if (route.name === "products" && route.mode === "edit") {
         setNav("products");
         await renderProductForm(root, route.id);
       } else if (route.name === "products") {
@@ -148,6 +162,7 @@
       }
       root.innerHTML = `<div class="admin-msg admin-msg--err">${escapeHtml(e.message || e)}</div>`;
     }
+    if (keepFlash) showFlash(keepFlash.msg, keepFlash.ok);
   }
 
   async function renderDashboard(root) {
@@ -183,7 +198,7 @@
           <p>Prezzi CHF demo. Modifiche visibili subito sulla vetrina.</p>
         </div>
         <div class="admin-actions">
-          <a class="btn btn--primary" href="#/products/new">Nuovo prodotto</a>
+          <a class="btn btn--primary" href="#/products/create">Nuovo prodotto</a>
         </div>
       </div>
       <div class="admin-table-wrap">
@@ -480,12 +495,28 @@
         offer: fd.get("offer") === "on",
         available: fd.get("available") === "on"
       };
+      if (window.SDAdminRoute.isReservedProductId(row.id)) {
+        flash("Salvataggio non riuscito: l’ID create è riservato.", false);
+        return;
+      }
+      const saveBtn = ev.target.querySelector('button[type="submit"]');
+      const saveLabel = saveBtn ? saveBtn.textContent : "";
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Salvataggio…";
+      }
       try {
         await api().upsertProduct(row);
         flash("Prodotto salvato", true);
-        location.hash = "#/products/" + encodeURIComponent(row.id);
+        const nextHash = "#/products/" + encodeURIComponent(row.id);
+        if (location.hash === nextHash) await render();
+        else location.hash = nextHash;
       } catch (e) {
-        flash(e.message || String(e), false);
+        flash("Salvataggio non riuscito: " + (e.message || String(e)), false);
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = saveLabel || "Salva";
+        }
       }
     });
 
@@ -493,11 +524,16 @@
     if (del) {
       del.addEventListener("click", async () => {
         if (!confirm("Eliminare questo prodotto?")) return;
+        del.disabled = true;
+        del.textContent = "Eliminazione…";
         try {
           await api().deleteProduct(existing.id);
+          flash("Prodotto eliminato", true);
           location.hash = "#/products";
         } catch (e) {
-          flash(e.message || String(e), false);
+          flash("Eliminazione non riuscita: " + (e.message || String(e)), false);
+          del.disabled = false;
+          del.textContent = "Elimina";
         }
       });
     }
