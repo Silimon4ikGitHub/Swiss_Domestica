@@ -44,7 +44,7 @@
     if (!root) return;
 
     if (!p) {
-      root.innerHTML = `<p class="empty-state">${SDIllustrations.escapeHtml(SDApp.t("emptyState"))}</p>
+      root.innerHTML = `<p class="empty-state">${SDIllustrations.escapeHtml(SDApp.t("productNotFound"))}</p>
         <p><a class="btn btn--ghost" href="catalogo.html">${SDIllustrations.escapeHtml(SDApp.t("backToResults"))}</a></p>`;
       return;
     }

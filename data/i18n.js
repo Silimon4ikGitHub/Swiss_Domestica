@@ -33,6 +33,7 @@ window.SD_I18N = {
     resultsCount: "{n} risultati",
     resultsOne: "1 risultato",
     emptyState: "Nessun prodotto corrisponde ai filtri. Prova a reimpostare.",
+    productNotFound: "Prodotto non trovato.",
     categoryAll: "Tutte le categorie",
     categories: {
       laundry: "Lavanderia",
@@ -131,6 +132,7 @@ window.SD_I18N = {
     resultsOne: "1 Ergebnis",
     emptyState:
       "Keine Produkte entsprechen den Filtern. Bitte zurücksetzen.",
+    productNotFound: "Produkt nicht gefunden.",
     categoryAll: "Alle Kategorien",
     categories: {
       laundry: "Waschen & Trocknen",
